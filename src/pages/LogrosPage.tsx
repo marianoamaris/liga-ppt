@@ -146,11 +146,10 @@ const SECCIONES: { id: string; filtro: Filtro; titulo: string; records: IdRecord
   },
 ];
 
-type Filtro = "todos" | "dream" | "jugadores" | "equipos" | "playoffs";
+type Filtro = "todos" | "jugadores" | "equipos" | "playoffs";
 
 const FILTROS: { id: Filtro; label: string }[] = [
   { id: "todos", label: "Todos" },
-  { id: "dream", label: "Dream Team" },
   { id: "jugadores", label: "Jugadores" },
   { id: "equipos", label: "Equipos" },
   { id: "playoffs", label: "Playoffs" },
@@ -339,9 +338,10 @@ export const LogrosPage: React.FC = () => {
   const [eleccion, setEleccion] = useState<{ sedeId: string; formato: Formato }>({ sedeId, formato: "liga" });
   const formato = eleccion.sedeId === sedeId ? eleccion.formato : "liga";
   const { datos, loading, error } = useConsulta<LogrosSede>(consultas.logros(sedeId, formato));
-  // Sigue al selector: en la liga, los de liga; en la copa, los de la copa.
+  // Todas las temporadas, sea liga o copa: es un premio por temporada, no un récord.
   const { datos: dreamTeams } = useConsulta<DreamTeam[]>(consultas.dreamTeam(sedeId));
-  const dream = (filtro === "todos" || filtro === "dream" ? dreamTeams ?? [] : []).filter((t) => t.formato === formato);
+  const dream = dreamTeams ?? [];
+  const [dreamAbierto, setDreamAbierto] = useState(false);
   // Mientras carga la copa no hay `datos`: el selector no debe desaparecer.
   const hayCopa = formato === "copa" || !!datos?.formatos.includes("copa");
 
@@ -403,7 +403,7 @@ export const LogrosPage: React.FC = () => {
           <p className="font-cond text-sm text-chalk-3">Cargando récords…</p>
         ) : error ? (
           <p className="rounded-md bg-vivo/15 px-4 py-3 text-sm text-chalk-2">No se pudieron cargar los récords: {error}</p>
-        ) : !secciones.length && !dream.length ? (
+        ) : !secciones.length ? (
           <p className="rounded-md border border-line bg-surface px-4 py-5 text-sm text-chalk-3">
             {formato === "copa"
               ? "La copa todavía no tiene récords: se escriben a medida que se juega."
@@ -411,16 +411,40 @@ export const LogrosPage: React.FC = () => {
           </p>
         ) : (
           <>
+            {/* Cerrado al entrar: con varias temporadas ocuparía media página. */}
             {dream.length > 0 && (
-              <section aria-labelledby="sec-dream" className="flex flex-col gap-3">
-                <h2 id="sec-dream" className="font-cond text-sm text-chalk-2">
-                  Dream Team
+              <section className="rounded-md border border-line bg-surface">
+                <h2>
+                  <button
+                    type="button"
+                    onClick={() => setDreamAbierto((v) => !v)}
+                    aria-expanded={dreamAbierto}
+                    aria-controls="dream-team"
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk"
+                  >
+                    <span className="font-cond text-sm text-chalk">Dream Team</span>
+                    <span className="flex items-center gap-2 text-[0.6875rem] text-chalk-3">
+                      {dream.length === 1 ? "1 temporada" : `${dream.length} temporadas`}
+                      <span
+                        aria-hidden
+                        className="inline-block transition-transform duration-200"
+                        style={{ transform: dreamAbierto ? "rotate(90deg)" : "none" }}
+                      >
+                        ▸
+                      </span>
+                    </span>
+                  </button>
                 </h2>
-                <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
-                  {dream.map((t) => (
-                    <TarjetaDreamTeam key={t.edicion} temporada={t} />
-                  ))}
-                </div>
+                {dreamAbierto && (
+                  <div
+                    id="dream-team"
+                    className="grid grid-cols-1 items-start gap-3 border-t border-line p-3 md:grid-cols-2 xl:grid-cols-3"
+                  >
+                    {dream.map((t) => (
+                      <TarjetaDreamTeam key={t.edicion} temporada={t} />
+                    ))}
+                  </div>
+                )}
               </section>
             )}
             {secciones.map((s) => (
