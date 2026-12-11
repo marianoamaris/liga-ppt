@@ -746,7 +746,10 @@ function TablaClasificacion({ standings, loading }: { standings: ReturnType<type
                       <span className={`${COL.stat} text-chalk tnum text-xs`}>{s.victorias}</span>
                       <span className={`${COL.stat} text-chalk tnum text-xs`}>{s.empates}</span>
                       <span className={`${COL.stat} text-chalk tnum text-xs`}>{s.derrotas}</span>
-                      <span className={`${COL.pts} text-chalk font-black text-base tnum`}>{s.puntos}</span>
+                      <span className={`${COL.pts} text-chalk font-black text-base tnum`}>
+                        {s.puntos}
+                        {s.sancion && <span className="block text-[0.5625rem] font-normal leading-none text-vivo">−{s.sancion.puntos}</span>}
+                      </span>
                     </div>
 
                     {/* Desglose vsRivales */}
@@ -822,6 +825,15 @@ function TablaClasificacion({ standings, loading }: { standings: ReturnType<type
             </AnimatePresence>
           )}
       </div>
+      {standings.some((s) => s.sancion) && (
+        <ul className="border-t border-line px-4 py-2.5 text-[0.6875rem] text-chalk-3">
+          {standings.filter((s) => s.sancion).map((s) => (
+            <li key={s.equipoId}>
+              <span className="text-vivo">−{s.sancion!.puntos}</span> {s.nombre}: {s.sancion!.motivos.join(", ").toLowerCase()}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

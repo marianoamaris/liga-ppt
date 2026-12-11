@@ -10,6 +10,7 @@ import {
   statsApi,
 } from "./api";
 import { invalidar, type Consulta } from "./cache";
+import type { Formato } from "../types/logros";
 
 /**
  * Todas las lecturas de la app, con su clave de caché y su frescura.
@@ -78,7 +79,8 @@ export const consultas = {
     q(`palmares:${sede ?? "*"}`, () => palmaresApi.todo(sede).then((r) => r.palmares), CATALOGO),
   titulos: (sede?: string) =>
     q(`titulos:${sede ?? "*"}`, () => palmaresApi.titulos(sede).then((r) => r.titulos), CATALOGO),
-  logros: (sede: string) => q(`logros:${sede}`, () => logrosApi.todo(sede), DERIVADO),
+  logros: (sede: string, formato: Formato) =>
+    q(`logros:${sede}:${formato}`, () => logrosApi.todo(sede, formato), DERIVADO),
   records: (sede?: string) =>
     q(`records:${sede ?? "*"}`, () => recordsApi.todo(sede).then((r) => r.records), CATALOGO),
 

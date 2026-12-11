@@ -57,6 +57,20 @@ function Panel({
   );
 }
 
+function NotaSanciones({ standings }: { standings: Standing[] }) {
+  const sancionados = standings.filter((s) => s.sancion);
+  if (!sancionados.length) return null;
+  return (
+    <ul className="mt-2 flex flex-col gap-0.5 text-[0.6875rem] text-chalk-3">
+      {sancionados.map((s) => (
+        <li key={s.equipoId}>
+          <span className="text-vivo">−{s.sancion!.puntos}</span> {s.nombre}: {s.sancion!.motivos.join(", ").toLowerCase()}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Tabla({
   standings,
   colorDe,
@@ -73,37 +87,41 @@ function Tabla({
   }
 
   return (
-    <table className="w-full border-collapse text-sm">
-      <thead>
-        <tr className="font-cond text-[0.625rem] text-chalk-3">
-          <th className="w-6 pb-2 text-left font-bold" />
-          <th className="pb-2 text-left font-bold">Equipo</th>
-          {!limite && <th className="pb-2 text-right font-bold">V·E·D</th>}
-          <th className="pb-2 text-right font-bold">Pts</th>
-        </tr>
-      </thead>
-      <tbody>
-        {filas.map((s, i) => (
-          <tr key={s.equipoId} className="border-t border-line">
-            <td className="tnum font-data py-2 text-xs text-chalk-3">{i + 1}</td>
-            <td className="py-2">
-              <span className="font-cond flex items-center gap-2 text-chalk">
-                <PuntoEquipo color={colorDe(s.equipoId)} />
-                <span className="truncate">{s.nombre}</span>
-              </span>
-            </td>
-            {!limite && (
-              <td className="tnum font-data py-2 text-right text-[0.6875rem] whitespace-nowrap text-chalk-3">
-                {s.victorias}·{s.empates}·{s.derrotas}
-              </td>
-            )}
-            <td className="tnum font-data py-2 text-right font-bold text-chalk">
-              {s.puntos}
-            </td>
+    <>
+      <table className="w-full border-collapse text-sm">
+        <thead>
+          <tr className="font-cond text-[0.625rem] text-chalk-3">
+            <th className="w-6 pb-2 text-left font-bold" />
+            <th className="pb-2 text-left font-bold">Equipo</th>
+            {!limite && <th className="pb-2 text-right font-bold">V·E·D</th>}
+            <th className="pb-2 text-right font-bold">Pts</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {filas.map((s, i) => (
+            <tr key={s.equipoId} className="border-t border-line">
+              <td className="tnum font-data py-2 text-xs text-chalk-3">{i + 1}</td>
+              <td className="py-2">
+                <span className="font-cond flex items-center gap-2 text-chalk">
+                  <PuntoEquipo color={colorDe(s.equipoId)} />
+                  <span className="truncate">{s.nombre}</span>
+                </span>
+              </td>
+              {!limite && (
+                <td className="tnum font-data py-2 text-right text-[0.6875rem] whitespace-nowrap text-chalk-3">
+                  {s.victorias}·{s.empates}·{s.derrotas}
+                </td>
+              )}
+              <td className="tnum font-data py-2 text-right font-bold text-chalk">
+                {s.sancion && <span className="mr-1 text-[0.625rem] font-normal text-vivo">−{s.sancion.puntos}</span>}
+                {s.puntos}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <NotaSanciones standings={filas} />
+    </>
   );
 }
 

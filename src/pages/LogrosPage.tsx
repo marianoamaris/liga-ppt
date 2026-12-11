@@ -8,7 +8,7 @@ import { Puesto } from "../components/common/iconos";
 import { fotoJugadorPorArchivo } from "../utils/fotosJugadores";
 import { etiquetaEdicion } from "../utils/ediciones";
 import { mmss } from "../types/analisis";
-import type { IdRecord, LogrosSede, Marca, RecordVivo } from "../types/logros";
+import type { Formato, IdRecord, LogrosSede, Marca, RecordVivo } from "../types/logros";
 
 /**
  * Récords de la liga, por sede.
@@ -22,6 +22,9 @@ import type { IdRecord, LogrosSede, Marca, RecordVivo } from "../types/logros";
  * Los récords están vivos: el backend junta lo congelado de la hoja de cálculo
  * con lo que se calcula de cada edición y de los partidos anotados. Lo que solo
  * existe desde la edición 19 lo dice en la propia tarjeta.
+ *
+ * Ligas y copas van aparte: la Copa Navidad dura cuatro jornadas, y sus marcas
+ * «de una liga» no se comparan con las de seis.
  */
 
 interface Catalogo {
@@ -152,6 +155,26 @@ const FILTROS: { id: Filtro; label: string }[] = [
   { id: "playoffs", label: "Playoffs" },
 ];
 
+const FORMATOS: { id: Formato; label: string }[] = [
+  { id: "liga", label: "Liga" },
+  { id: "copa", label: "Copa Navidad" },
+];
+
+/**
+ * El catálogo habla de ligas. En la copa, «en una liga» es «en una copa», y
+ * las notas sobre desde qué edición hay datos sobran: todas las copas se
+ * anotaron partido a partido.
+ */
+function textoDe(cat: Catalogo, formato: Formato): Catalogo {
+  if (formato === "liga") return cat;
+  const nota = cat.nota
+    ?.split(" · ")
+    .filter((t) => !/edición|desde la 19/i.test(t))
+    .map((t) => t.replace("Ligas terminadas", "Copas terminadas"))
+    .join(" · ");
+  return { ...cat, titulo: cat.titulo.replace("en una liga", "en una copa"), nota: nota || undefined };
+}
+
 const RONDA: Record<string, string> = { cuartos: "cuartos", semifinal: "semifinal", final: "final" };
 
 /** Quién: el jugador del padrón o el equipo de esa edición. */
@@ -191,10 +214,10 @@ function Nombre({ m, className }: { m: Marca; className: string }) {
   );
 }
 
-function Tarjeta({ record }: { record: RecordVivo }) {
+function Tarjeta({ record, formato }: { record: RecordVivo; formato: Formato }) {
   const { sedes, sedeId } = useSede();
   const [abierta, setAbierta] = useState(false);
-  const cat = CATALOGO[record.id];
+  const cat = textoDe(CATALOGO[record.id], formato);
   const valor = (v: number) => (cat.formato ? cat.formato(v) : String(v));
 
   /** «Edición 19 · jornada 6», o nada si el récord no dice cuándo. */
@@ -267,7 +290,12 @@ function Tarjeta({ record }: { record: RecordVivo }) {
 export const LogrosPage: React.FC = () => {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const { sede, sedeId } = useSede();
-  const { datos, loading, error } = useConsulta<LogrosSede>(consultas.logros(sedeId));
+  // La copa elegida es de una sede: al cambiar de ciudad se vuelve a la liga.
+  const [eleccion, setEleccion] = useState<{ sedeId: string; formato: Formato }>({ sedeId, formato: "liga" });
+  const formato = eleccion.sedeId === sedeId ? eleccion.formato : "liga";
+  const { datos, loading, error } = useConsulta<LogrosSede>(consultas.logros(sedeId, formato));
+  // Mientras carga la copa no hay `datos`: el selector no debe desaparecer.
+  const hayCopa = formato === "copa" || !!datos?.formatos.includes("copa");
 
   const porId = new Map((datos?.records ?? []).map((r) => [r.id, r]));
   // Un récord sin marcas (una ciudad recién abierta) no ocupa sitio.
@@ -281,13 +309,31 @@ export const LogrosPage: React.FC = () => {
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="font-cond text-[0.625rem] text-chalk-3">
-              {sede ? `${sede.nombre} · Todos los tiempos` : "Liga PPT"}
+              {sede ? `${sede.nombre} · ${formato === "copa" ? "Copa Navidad" : "Todos los tiempos"}` : "Liga PPT"}
             </p>
             <h1 className="font-cond text-3xl text-chalk">Récords</h1>
           </div>
           {/* Los récords no se mezclan entre ciudades: cada una tiene los suyos. */}
           <SelectorSede className="w-full max-w-[16rem]" mostrarEdicion={false} />
         </header>
+
+        {hayCopa && (
+          <div role="group" aria-label="Formato" className="flex w-full max-w-xs rounded-sm border border-line p-0.5">
+            {FORMATOS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setEleccion({ sedeId, formato: f.id })}
+                aria-pressed={formato === f.id}
+                className={`font-cond flex-1 rounded-sm px-3 py-1.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk ${
+                  formato === f.id ? "bg-raised text-chalk" : "text-chalk-3 hover:text-chalk-2"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div role="group" aria-label="Filtrar récords" className="flex flex-wrap gap-2">
           {FILTROS.map((f) => (
@@ -311,7 +357,9 @@ export const LogrosPage: React.FC = () => {
           <p className="rounded-md bg-vivo/15 px-4 py-3 text-sm text-chalk-2">No se pudieron cargar los récords: {error}</p>
         ) : !secciones.length ? (
           <p className="rounded-md border border-line bg-surface px-4 py-5 text-sm text-chalk-3">
-            {sede?.nombre ?? "Esta ciudad"} todavía no tiene récords: se escriben a medida que se juega.
+            {formato === "copa"
+              ? "La copa todavía no tiene récords: se escriben a medida que se juega."
+              : `${sede?.nombre ?? "Esta ciudad"} todavía no tiene récords: se escriben a medida que se juega.`}
           </p>
         ) : (
           secciones.map((s) => (
@@ -321,7 +369,7 @@ export const LogrosPage: React.FC = () => {
               </h2>
               <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {s.lista.map((r) => (
-                  <Tarjeta key={r.id} record={r} />
+                  <Tarjeta key={r.id} record={r} formato={formato} />
                 ))}
               </div>
             </section>

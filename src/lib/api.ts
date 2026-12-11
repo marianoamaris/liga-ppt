@@ -1,6 +1,6 @@
 import type { EstadoReloj, Evento } from "../components/anotador/types";
 import type { AnalisisEdicion, DorsalesEdicion, DorsalesHistorico, PerfilJugador } from "../types/analisis";
-import type { LogrosSede } from "../types/logros";
+import type { Formato, LogrosSede } from "../types/logros";
 import type {
   Edicion,
   EdicionEquipo,
@@ -194,6 +194,8 @@ export interface Standing {
   puntos: number;
   porJornada?: Record<string, JornadaStat>;
   vsRivales?: Record<string, VsRival>;
+  /** Puntos restados en mesa (alineación indebida…), ya descontados de `puntos`. */
+  sancion?: { puntos: number; motivos: string[] };
 }
 
 export interface GoalDetail {
@@ -365,8 +367,8 @@ export const recordsApi = {
 };
 
 export const logrosApi = {
-  /** Todos los récords vivos de una sede, de jugadores y de equipos. */
-  todo: (sede: string) => req<LogrosSede>(`/logros?sede=${sede}`),
+  /** Todos los récords vivos de una sede en un formato, de jugadores y de equipos. */
+  todo: (sede: string, formato: Formato) => req<LogrosSede>(`/logros?sede=${sede}&formato=${formato}`),
 };
 
 export const sedesApi = {

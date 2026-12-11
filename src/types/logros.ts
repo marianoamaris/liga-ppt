@@ -51,7 +51,13 @@ export interface RecordVivo {
   marcas: Marca[];
 }
 
+/** Ligas y copas no se mezclan: cada formato tiene sus récords. */
+export type Formato = "liga" | "copa";
+
 export interface LogrosSede {
   sede_id: string;
+  formato: Formato;
+  /** Formatos que ha jugado la sede: sin copas, no hay nada que elegir. */
+  formatos: Formato[];
   records: RecordVivo[];
 }
