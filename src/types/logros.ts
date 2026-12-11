@@ -51,6 +51,21 @@ export interface RecordVivo {
   marcas: Marca[];
 }
 
+/** El equipo ideal de una temporada: arquero primero, luego los cinco de campo. */
+export interface DreamTeam {
+  edicion: number;
+  numero_sede: number;
+  formato: Formato;
+  jugadores: {
+    slug: string;
+    nombre: string;
+    apodo: string | null;
+    foto_archivo: string | null;
+    arquero: boolean;
+    equipo: { nombre: string; color_hex: string | null } | null;
+  }[];
+}
+
 /** Ligas y copas no se mezclan: cada formato tiene sus récords. */
 export type Formato = "liga" | "copa";
 

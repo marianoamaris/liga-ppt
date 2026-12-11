@@ -8,7 +8,7 @@ import { Puesto } from "../components/common/iconos";
 import { fotoJugadorPorArchivo } from "../utils/fotosJugadores";
 import { etiquetaEdicion } from "../utils/ediciones";
 import { mmss } from "../types/analisis";
-import type { Formato, IdRecord, LogrosSede, Marca, RecordVivo } from "../types/logros";
+import type { DreamTeam, Formato, IdRecord, LogrosSede, Marca, RecordVivo } from "../types/logros";
 
 /**
  * Récords de la liga, por sede.
@@ -146,10 +146,11 @@ const SECCIONES: { id: string; filtro: Filtro; titulo: string; records: IdRecord
   },
 ];
 
-type Filtro = "todos" | "jugadores" | "equipos" | "playoffs";
+type Filtro = "todos" | "dream" | "jugadores" | "equipos" | "playoffs";
 
 const FILTROS: { id: Filtro; label: string }[] = [
   { id: "todos", label: "Todos" },
+  { id: "dream", label: "Dream Team" },
   { id: "jugadores", label: "Jugadores" },
   { id: "equipos", label: "Equipos" },
   { id: "playoffs", label: "Playoffs" },
@@ -287,6 +288,50 @@ function Tarjeta({ record, formato }: { record: RecordVivo; formato: Formato }) 
   );
 }
 
+/** El equipo ideal de una temporada: el arquero arriba y los cinco de campo debajo. */
+function TarjetaDreamTeam({ temporada }: { temporada: DreamTeam }) {
+  const { sedes, sedeId } = useSede();
+  return (
+    <article className="flex flex-col rounded-md border border-line bg-surface">
+      <header className="flex items-baseline justify-between gap-3 px-4 pt-4 pb-2">
+        <h3 className="font-cond text-xs text-chalk-2">
+          {etiquetaEdicion({ numero_sede: temporada.numero_sede, sede_id: sedeId }, sedes)}
+        </h3>
+        {temporada.formato === "copa" && <span className="font-cond text-[0.625rem] text-chalk-3">Copa Navidad</span>}
+      </header>
+      <ol className="px-4 pb-2">
+        {temporada.jugadores.map((j) => {
+          const foto = fotoJugadorPorArchivo(j.foto_archivo);
+          return (
+            <li key={j.slug} className="flex items-center gap-3 border-t border-line py-2.5 first:border-t-0">
+              <span className="size-10 shrink-0 overflow-hidden rounded-full bg-raised ring-2 ring-line">
+                {foto ? (
+                  <img src={foto} alt="" className="size-full object-cover object-top" />
+                ) : (
+                  <span className="font-cond grid size-full place-items-center text-xs text-chalk-3">{j.nombre.charAt(0)}</span>
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <Link to={`/jugador/${j.slug}`} className="block truncate text-sm text-chalk hover:underline">
+                  {j.nombre}
+                  {j.apodo && <span className="text-chalk-3"> «{j.apodo}»</span>}
+                </Link>
+                {j.equipo && (
+                  <span className="flex items-center gap-1.5 text-[0.625rem] text-chalk-3">
+                    <span className="size-2 shrink-0 rounded-full" style={{ background: j.equipo.color_hex ?? "#4B5563" }} />
+                    <span className="truncate">{j.equipo.nombre}</span>
+                  </span>
+                )}
+              </span>
+              {j.arquero && <span className="font-cond shrink-0 text-[0.625rem] text-chalk-3">Arquero</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </article>
+  );
+}
+
 export const LogrosPage: React.FC = () => {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const { sede, sedeId } = useSede();
@@ -294,6 +339,9 @@ export const LogrosPage: React.FC = () => {
   const [eleccion, setEleccion] = useState<{ sedeId: string; formato: Formato }>({ sedeId, formato: "liga" });
   const formato = eleccion.sedeId === sedeId ? eleccion.formato : "liga";
   const { datos, loading, error } = useConsulta<LogrosSede>(consultas.logros(sedeId, formato));
+  // Sigue al selector: en la liga, los de liga; en la copa, los de la copa.
+  const { datos: dreamTeams } = useConsulta<DreamTeam[]>(consultas.dreamTeam(sedeId));
+  const dream = (filtro === "todos" || filtro === "dream" ? dreamTeams ?? [] : []).filter((t) => t.formato === formato);
   // Mientras carga la copa no hay `datos`: el selector no debe desaparecer.
   const hayCopa = formato === "copa" || !!datos?.formatos.includes("copa");
 
@@ -355,25 +403,39 @@ export const LogrosPage: React.FC = () => {
           <p className="font-cond text-sm text-chalk-3">Cargando récords…</p>
         ) : error ? (
           <p className="rounded-md bg-vivo/15 px-4 py-3 text-sm text-chalk-2">No se pudieron cargar los récords: {error}</p>
-        ) : !secciones.length ? (
+        ) : !secciones.length && !dream.length ? (
           <p className="rounded-md border border-line bg-surface px-4 py-5 text-sm text-chalk-3">
             {formato === "copa"
               ? "La copa todavía no tiene récords: se escriben a medida que se juega."
               : `${sede?.nombre ?? "Esta ciudad"} todavía no tiene récords: se escriben a medida que se juega.`}
           </p>
         ) : (
-          secciones.map((s) => (
-            <section key={s.id} aria-labelledby={`sec-${s.id}`} className="flex flex-col gap-3">
-              <h2 id={`sec-${s.id}`} className="font-cond text-sm text-chalk-2">
-                {s.titulo}
-              </h2>
-              <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {s.lista.map((r) => (
-                  <Tarjeta key={r.id} record={r} formato={formato} />
-                ))}
-              </div>
-            </section>
-          ))
+          <>
+            {dream.length > 0 && (
+              <section aria-labelledby="sec-dream" className="flex flex-col gap-3">
+                <h2 id="sec-dream" className="font-cond text-sm text-chalk-2">
+                  Dream Team
+                </h2>
+                <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {dream.map((t) => (
+                    <TarjetaDreamTeam key={t.edicion} temporada={t} />
+                  ))}
+                </div>
+              </section>
+            )}
+            {secciones.map((s) => (
+              <section key={s.id} aria-labelledby={`sec-${s.id}`} className="flex flex-col gap-3">
+                <h2 id={`sec-${s.id}`} className="font-cond text-sm text-chalk-2">
+                  {s.titulo}
+                </h2>
+                <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {s.lista.map((r) => (
+                    <Tarjeta key={r.id} record={r} formato={formato} />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </>
         )}
       </div>
     </div>

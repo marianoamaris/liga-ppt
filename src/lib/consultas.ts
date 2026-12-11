@@ -1,5 +1,6 @@
 import {
   analisisApi,
+  dreamTeamApi,
   edicionesApi,
   jugadoresApi,
   logrosApi,
@@ -77,6 +78,8 @@ export const consultas = {
 
   palmares: (sede?: string) =>
     q(`palmares:${sede ?? "*"}`, () => palmaresApi.todo(sede).then((r) => r.palmares), CATALOGO),
+  dreamTeam: (sede: string) =>
+    q(`dream-team:${sede}`, () => dreamTeamApi.sede(sede).then((r) => r.temporadas), CATALOGO),
   titulos: (sede?: string) =>
     q(`titulos:${sede ?? "*"}`, () => palmaresApi.titulos(sede).then((r) => r.titulos), CATALOGO),
   logros: (sede: string, formato: Formato) =>

@@ -1,6 +1,6 @@
 import type { EstadoReloj, Evento } from "../components/anotador/types";
 import type { AnalisisEdicion, DorsalesEdicion, DorsalesHistorico, PerfilJugador } from "../types/analisis";
-import type { Formato, LogrosSede } from "../types/logros";
+import type { DreamTeam, Formato, LogrosSede } from "../types/logros";
 import type {
   Edicion,
   EdicionEquipo,
@@ -369,6 +369,11 @@ export const recordsApi = {
 export const logrosApi = {
   /** Todos los récords vivos de una sede en un formato, de jugadores y de equipos. */
   todo: (sede: string, formato: Formato) => req<LogrosSede>(`/logros?sede=${sede}&formato=${formato}`),
+};
+
+export const dreamTeamApi = {
+  /** El equipo ideal de cada temporada de una sede, de la más reciente a la más vieja. */
+  sede: (sede: string) => req<{ sede_id: string; temporadas: DreamTeam[] }>(`/dream-team?sede=${sede}`),
 };
 
 export const sedesApi = {
