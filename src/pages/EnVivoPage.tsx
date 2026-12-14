@@ -1394,8 +1394,9 @@ function PlayoffSection({
       <div>
         <p className="text-chalk-3 text-[11px] uppercase tracking-wider font-semibold mb-3">Playoff · Fase previa</p>
         <div className="space-y-3">
-          <PlayoffMatchup equipoA={p3} posA={3} equipoB={p6} posB={6} label="Playoff 1 · #3 vs #6" />
-          <PlayoffMatchup equipoA={p4} posA={4} equipoB={p5} posB={5} label="Playoff 2 · #4 vs #5" />
+          {/* En el orden del cuadro: el 4º-5º va a la semifinal del #1, el 3º-6º a la del #2. */}
+          <PlayoffMatchup equipoA={p4} posA={4} equipoB={p5} posB={5} label="Playoff 1 · #4 vs #5" />
+          <PlayoffMatchup equipoA={p3} posA={3} equipoB={p6} posB={6} label="Playoff 2 · #3 vs #6" />
         </div>
       </div>
 

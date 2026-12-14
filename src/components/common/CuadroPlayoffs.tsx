@@ -40,20 +40,18 @@ const RONDAS: {
  * Cómo se cruza el cuadro, en puestos de la tabla general.
  *
  * El 1º y el 2º entran directos a semifinales y esperan cada uno al ganador de
- * una llave concreta: el 1º al que salga del 3º-6º, y el 2º al que salga del
- * 4º-5º. No es el orden en que se juegan los cuartos —eso depende de a qué hora
+ * una llave concreta: el 1º al que salga del 4º-5º, y el 2º al que salga del
+ * 3º-6º. No es el orden en que se juegan los cuartos —eso depende de a qué hora
  * arranque cada partido—, así que la llave se busca por los puestos que la
  * componen, no por su posición en la ronda.
  *
- * OJO: es el cruce de la liga, no el estándar de un bracket de seis, que manda
- * al 1º contra el ganador del 4º-5º. Estaba escrito así y la proyección pintaba
- * la semifinal del 2º contra un equipo que ya estaba jugando la del 1º. Solo
- * afecta a la edición en curso: el cuadro de una edición terminada se dibuja
- * sin `ordenTabla` y no proyecta nada.
+ * Hasta la 22 fue al revés (1º contra el 3º-6º); la organización lo cambió
+ * para los playoffs de la Copa Navidad. Solo afecta a la edición en curso: el
+ * cuadro de una edición terminada se dibuja sin `ordenTabla` y no proyecta nada.
  */
 const CRUCES_SEMIFINAL: { anfitrion: number; cuartos: [number, number] }[] = [
-  { anfitrion: 1, cuartos: [3, 6] },
-  { anfitrion: 2, cuartos: [4, 5] },
+  { anfitrion: 1, cuartos: [4, 5] },
+  { anfitrion: 2, cuartos: [3, 6] },
 ];
 
 /**
